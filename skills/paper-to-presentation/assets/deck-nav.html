@@ -6,18 +6,26 @@
     var currentSection = "1";
     var counts = {};
     var sections = [];
+    var totals = {};
+    var sectionFor = new Map();
+    slides.forEach(function (slide) {
+      if (slide.classList.contains("cover") || slide.classList.contains("roadmap")) return;
+      currentSection = slide.dataset.section || (slide.classList.contains("appendix") ? "A" : currentSection);
+      sectionFor.set(slide, currentSection);
+      totals[currentSection] = (totals[currentSection] || 0) + 1;
+    });
     slides.forEach(function (slide) {
       if (!slide.id) throw new Error("Every slide needs a stable ID for navigation.");
       if (slide.classList.contains("cover") || slide.classList.contains("roadmap")) return;
-      var section = slide.dataset.section || (slide.classList.contains("appendix") ? "A" : currentSection);
-      currentSection = section;
+      var section = sectionFor.get(slide);
       var heading = slide.querySelector("h2");
       counts[section] = (counts[section] || 0) + 1;
       if (!sections.some(function (item) { return item.section === section; })) {
         sections.push({section:section,id:slide.id,label:slide.dataset.sectionTitle || (section === "A" ? "Appendix" : "Section " + section)});
       }
       if (heading && !heading.dataset.paperNumbered) {
-        heading.prepend(document.createTextNode(section + "." + counts[section] + " "));
+        var prefix = section !== "A" && totals[section] === 1 ? section : section + "." + counts[section];
+        heading.prepend(document.createTextNode(prefix + " "));
         heading.dataset.paperNumbered = "true";
       }
       slide.dataset.paperSection = section;
